@@ -1,0 +1,6 @@
+{
+  "name": "ScamLens AI",
+  "description": "AI-powered scam awareness and suspicious message verification platform for Indian users in English, Hindi, and Marathi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
