@@ -28,6 +28,7 @@ export default function App() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isSessionError, setIsSessionError] = useState(false);
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
 
   const t = TRANSLATIONS[language];
@@ -48,6 +49,7 @@ export default function App() {
 
     setValidationError(null);
     setErrorMessage(null);
+    setIsSessionError(false);
     setStatus('loading');
 
     const textToSend =
@@ -71,6 +73,7 @@ export default function App() {
       const response = await fetch('/api/analyze', {
         method: 'POST',
         credentials: 'same-origin',
+        redirect: 'manual',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -78,9 +81,17 @@ export default function App() {
         signal: controller.signal,
       });
 
+      if (response.type === 'opaqueredirect') {
+        setIsSessionError(true);
+        throw new Error(
+          'Your preview session verification expired. Please click "Re-verify Preview Session" to verify in a new browser tab, then click Try Again.'
+        );
+      }
+
       const contentType = response.headers.get('content-type') || '';
       const rawBody = await response.text();
       const trimmedBody = rawBody.trim();
+      const lowerTrimmedBody = trimmedBody.toLowerCase();
 
       let data: (Partial<AnalysisResult> & { error?: string }) | null = null;
       if (trimmedBody.startsWith('{') || trimmedBody.startsWith('[') || contentType.includes('application/json')) {
@@ -93,14 +104,15 @@ export default function App() {
 
       const isHtmlResponse =
         contentType.includes('text/html') ||
-        trimmedBody.startsWith('<!doctype') ||
-        trimmedBody.startsWith('<html') ||
+        lowerTrimmedBody.startsWith('<!doctype') ||
+        lowerTrimmedBody.startsWith('<html') ||
         trimmedBody.startsWith('<');
 
       if (!response.ok) {
-        if (isHtmlResponse) {
+        if (isHtmlResponse || response.redirected) {
+          setIsSessionError(true);
           throw new Error(
-            `Verification service returned an unexpected page (status ${response.status}). Please refresh the page and try again.`
+            'Your preview session verification expired and returned a verification page instead of analysis data. Please click "Re-verify Preview Session" to verify in a new browser tab, then click Try Again.'
           );
         }
         throw new Error(
@@ -110,8 +122,9 @@ export default function App() {
       }
 
       if (isHtmlResponse || response.redirected) {
+        setIsSessionError(true);
         throw new Error(
-          'Your session verification expired and the preview returned a login/check page instead of analysis data. Please reload the page and try again.'
+          'Your preview session verification expired and returned a verification page instead of analysis data. Please click "Re-verify Preview Session" to verify in a new browser tab, then click Try Again.'
         );
       }
 
@@ -176,6 +189,7 @@ export default function App() {
     setResult(null);
     setStatus('idle');
     setErrorMessage(null);
+    setIsSessionError(false);
     setValidationError(null);
   }
 
@@ -186,6 +200,7 @@ export default function App() {
     setMessageText(sample.text);
     setValidationError(null);
     setErrorMessage(null);
+    setIsSessionError(false);
     setStatus('idle');
     setResult(null);
   }
@@ -272,6 +287,7 @@ export default function App() {
                   status={status}
                   result={result}
                   errorMessage={errorMessage}
+                  isSessionError={isSessionError}
                   onRetry={() => void runAnalysis(language)}
                   onReset={handleClearAll}
                   onRetranslate={() => void runAnalysis(language)}

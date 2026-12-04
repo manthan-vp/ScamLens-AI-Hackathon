@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
   Languages,
   PhoneCall,
   RotateCcw,
@@ -16,6 +17,7 @@ interface VerdictPanelProps {
   status: 'idle' | 'loading' | 'success' | 'error';
   result: AnalysisResult | null;
   errorMessage: string | null;
+  isSessionError?: boolean;
   onRetry: () => void;
   onReset: () => void;
   onRetranslate: () => void;
@@ -61,6 +63,7 @@ export function VerdictPanel({
   status,
   result,
   errorMessage,
+  isSessionError = false,
   onRetry,
   onReset,
   onRetranslate,
@@ -120,7 +123,7 @@ export function VerdictPanel({
             </div>
           </div>
 
-          <div>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={onRetry}
@@ -129,6 +132,22 @@ export function VerdictPanel({
               <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t.verdict.retryButton}</span>
             </button>
+
+            {isSessionError && (
+              <a
+                href={
+                  typeof window !== 'undefined'
+                    ? `${window.location.origin}/__cookie_check.html?return_url=${encodeURIComponent(`${window.location.origin}/?__auto_close=1`)}`
+                    : '/__cookie_check.html'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-blue-700 bg-blue-700 px-5 py-2 text-center text-sm font-semibold text-white hover:bg-blue-800 transition-colors sm:min-h-[42px] sm:w-auto sm:whitespace-nowrap sm:shrink-0"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Re-verify Preview Session</span>
+              </a>
+            )}
           </div>
         </div>
 
